@@ -140,19 +140,29 @@ function suggestCat(note) {
 }
 
 // ---------- accesos rápidos ----------
+// Rápidos: lo que más repites últimamente (sin fijos, cuotas, ahorro ni depa).
+// Mira las últimas 6 semanas; si ahí hay poco, amplía a 3 meses, 6 meses y luego todo.
 function quickItems() {
-  const since = shiftMonth(today().slice(0, 7), -4), t = today();
+  const t = today();
   const pool = db.movements.filter(m => m.type === 'egreso' && m.note && !m.rec && !m.cuota
     && !NO_GASTO.includes(m.cat) && !/\d+\s*\/\s*\d+\s*$/.test(m.note) && m.date <= t);
-  const recent = pool.filter(m => m.date >= since);
-  const src = recent.length >= 10 ? recent : pool;
-  const groups = {};
-  src.forEach(m => {
-    const k = norm(m.note) + '|' + m.cat;
-    const g = groups[k] || (groups[k] = { n: 0, last: m });
-    g.n++; if (byDateDesc(m, g.last) < 0) g.last = m;
-  });
-  return Object.values(groups).filter(g => g.n >= 2).sort((a, b) => b.n - a.n).slice(0, 8).map(g => g.last);
+  const top = since => {
+    const groups = {};
+    pool.filter(m => m.date >= since).forEach(m => {
+      const k = norm(m.note) + '|' + m.cat;
+      const g = groups[k] || (groups[k] = { n: 0, last: m });
+      g.n++; if (byDateDesc(m, g.last) < 0) g.last = m;
+    });
+    // más veces primero; a igual cantidad, el usado más recientemente
+    return Object.values(groups).filter(g => g.n >= 2)
+      .sort((a, b) => b.n - a.n || b.last.date.localeCompare(a.last.date)).slice(0, 8).map(g => g.last);
+  };
+  let best = [];
+  for (const days of [42, 90, 180, 100000]) {
+    best = top(addDays(t, -days));
+    if (best.length >= 3) break;
+  }
+  return best;
 }
 
 const BUDGET_CATS = CATS_EGRESO.filter(c => !NO_GASTO.includes(c.id));

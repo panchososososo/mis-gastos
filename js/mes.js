@@ -154,11 +154,11 @@ function renderQuick() {
   const items = quickItems();
   $('quickCard').hidden = !items.length;
   $('quickList').innerHTML = items.map((m, i) =>
-    `<button data-q="${i}">${catOf(m.cat).e} ${esc(m.note)} <small>${clp.format(m.amount)}</small></button>`).join('');
+    `<button data-q="${i}">${catOf(m.cat).e} ${esc(m.note)}</button>`).join('');
   $('quickList').onclick = e => {
     const b = e.target.closest('[data-q]'); if (!b) return;
     const m = items[+b.dataset.q];
-    openMove(null, { type: 'egreso', cat: m.cat, amount: m.amount, note: m.note, tc: m.tc, cardId: m.cardId, date: defaultDate(), title: `⚡ ${m.note}` });
+    openMove(null, { type: 'egreso', cat: m.cat, amount: 0, note: m.note, tc: m.tc, cardId: m.cardId, date: defaultDate(), title: `⚡ ${m.note}` });
   };
 }
 

@@ -19,7 +19,7 @@ function openMove(m, pre) {
            : { id: null, type: pre ? pre.type : 'egreso', cat: pre ? pre.cat : 'comida', rec: pre && pre.rec, catTouched: !!pre };
   $('mTitle').textContent = m ? 'Editar movimiento' : pre ? (pre.title || 'Nuevo movimiento') : 'Nuevo movimiento';
   $('mSuggest').textContent = '';
-  $('mAmount').value = src ? clp.format(src.amount) : '';
+  $('mAmount').value = src && src.amount ? clp.format(src.amount) : '';
   $('mDate').value = src ? src.date : defaultDate();
   $('mNote').value = src ? src.note : '';
   $('mTc').checked = !!(src && src.tc);
@@ -35,7 +35,7 @@ function openMove(m, pre) {
   $('mDelete').hidden = !m;
   renderMoveForm();
   $('dlgMove').showModal();
-  if (!src) setTimeout(() => $('mAmount').focus(), 50);
+  if (!src || !src.amount) setTimeout(() => $('mAmount').focus(), 50);
 }
 $('mType').onclick = e => { const b = e.target.closest('[data-type]'); if (b) { edit.type = b.dataset.type; renderMoveForm(); } };
 $('mOwe').addEventListener('change', () => {
