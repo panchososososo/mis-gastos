@@ -1,6 +1,6 @@
 // Cachea la app para que funcione sin internet.
 // Al cambiar cualquier archivo, sube la versión para forzar la actualización.
-const CACHE = 'gastos-v21';
+const CACHE = 'gastos-v22';
 const FILES = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png',
   'shortcut-gasto.png', 'shortcut-ahorro.png', 'css/estilos.css',
   'js/base.js', 'js/datos.js', 'js/mes.js', 'js/movimiento.js', 'js/ahorros.js',
