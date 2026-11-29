@@ -78,10 +78,9 @@ function renderMes() {
   $('filterSum').innerHTML = `<span>${shown.length} ${shown.length === 1 ? 'movimiento' : 'movimientos'}</span><span>Total <b>${clp.format(Math.abs(net))}</b>${net < 0 ? ' (ingreso)' : ''}</span>`;
   $('list').innerHTML = shown.length ? shown.map(m => {
     const c = catOf(m.cat), inc = m.type === 'ingreso';
-    return `<div class="list-item"><div class="emoji">${c.e}</div>
+    return `<div class="list-item tap" data-edit="${m.id}"><div class="emoji">${c.e}</div>
       <div><div>${m.note ? esc(m.note) : c.name}${tcBadge(m)}${oweBadge(m)}</div><div class="meta">${c.name} · ${fmtDay(m.date)}</div></div>
-      <div style="text-align:right"><div class="amt ${inc ? 'pos' : ''}">${inc ? '+' : ''}${clp.format(m.amount)}</div>
-      <button data-edit="${m.id}">Editar</button></div></div>`;
+      <div style="text-align:right"><div class="amt ${inc ? 'pos' : ''}">${inc ? '+' : ''}${clp.format(m.amount)}</div></div></div>`;
   }).join('') : `<div class="empty">${emptyMsg}</div>`;
   renderOwed();
   document.querySelectorAll('#tcFilter button').forEach(b => b.classList.toggle('sel', b.dataset.f === tcFilter));
@@ -154,11 +153,11 @@ function renderQuick() {
   const items = quickItems();
   $('quickCard').hidden = !items.length;
   $('quickList').innerHTML = items.map((m, i) =>
-    `<button data-q="${i}">${catOf(m.cat).e} ${esc(m.note)}</button>`).join('');
+    `<button data-q="${i}">${catOf(m.cat).e} ${esc(capFirst(m.note))}</button>`).join('');
   $('quickList').onclick = e => {
     const b = e.target.closest('[data-q]'); if (!b) return;
     const m = items[+b.dataset.q];
-    openMove(null, { type: 'egreso', cat: m.cat, amount: 0, note: m.note, tc: m.tc, cardId: m.cardId, date: defaultDate(), title: `⚡ ${m.note}` });
+    openMove(null, { type: 'egreso', cat: m.cat, amount: 0, note: capFirst(m.note), tc: m.tc, cardId: m.cardId, date: defaultDate(), title: `⚡ ${capFirst(m.note)}` });
   };
 }
 

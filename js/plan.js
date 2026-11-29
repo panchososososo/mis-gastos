@@ -6,10 +6,9 @@ function renderPlan() {
   const recs = [...db.recurring].sort((a, b) => a.day - b.day);
   $('recList').innerHTML = recs.length ? recs.map(r => {
     const c = catOf(r.cat), inc = r.type === 'ingreso';
-    return `<div class="list-item"><div class="emoji">${c.e}</div>
+    return `<div class="list-item tap" data-redit="${r.id}"><div class="emoji">${c.e}</div>
       <div><div>${esc(r.note)}${tcBadge(r)}</div><div class="meta">${c.name} · día ${r.day}</div></div>
-      <div style="text-align:right"><div class="amt ${inc ? 'pos' : ''}">${inc ? '+' : ''}${clp.format(r.amount)}</div>
-      <button data-redit="${r.id}">Editar</button></div></div>`;
+      <div style="text-align:right"><div class="amt ${inc ? 'pos' : ''}">${inc ? '+' : ''}${clp.format(r.amount)}</div></div></div>`;
   }).join('') : '<div class="empty">Agrega tus cuentas de todos los meses: luz, internet, plan, sueldo…</div>';
 
   // cuotas
@@ -53,9 +52,9 @@ function renderCard() {
   });
   const loose = unassignedTc();
   const looseHtml = loose.length && db.cards.length ? `<div class="stmt"><div class="lbl">⚠️ ${loose.length} ${loose.length === 1 ? 'gasto' : 'gastos'} con 💳 TC sin tarjeta (últimos 3 meses)</div>
-      <details><summary>Asignarles tarjeta</summary>${loose.map(m => `<div class="list-item"><div class="emoji">${catOf(m.cat).e}</div>
+      <details><summary>Asignarles tarjeta</summary>${loose.map(m => `<div class="list-item tap" data-edit="${m.id}"><div class="emoji">${catOf(m.cat).e}</div>
         <div><div>${m.note ? esc(m.note) : catOf(m.cat).name}</div><div class="meta">${fmtDate(m.date)}</div></div>
-        <div style="text-align:right"><div class="amt">${clp.format(m.amount)}</div><button data-edit="${m.id}">Editar</button></div></div>`).join('')}</details></div>` : '';
+        <div style="text-align:right"><div class="amt">${clp.format(m.amount)}</div></div></div>`).join('')}</details></div>` : '';
   $('cardStmt').innerHTML = blocks.length ? blocks.join('<div class="card-sep"></div>') + looseHtml
     : '<p class="hint">Agrega tus tarjetas con su día de cierre y de pago para ver qué se factura en cada período. Al registrar un gasto con 💳 eliges con cuál pagaste.</p>';
 }

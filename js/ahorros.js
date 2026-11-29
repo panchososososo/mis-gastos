@@ -24,10 +24,9 @@ function renderAhorro() {
   const items = [...db.savings].sort(byDateDesc);
   $('sList').innerHTML = items.length ? items.map(s => {
     const dep = s.type === 'deposito';
-    return `<div class="list-item"><div class="emoji">${dep ? '⬆️' : '⬇️'}</div>
+    return `<div class="list-item tap" data-sedit="${s.id}"><div class="emoji">${dep ? '⬆️' : '⬇️'}</div>
       <div><div>${s.note ? esc(s.note) : (dep ? 'Depósito' : 'Retiro')}</div><div class="meta">${esc(s.fund)} · ${fmtDate(s.date)}</div></div>
-      <div style="text-align:right"><div class="amt ${dep ? 'pos' : 'neg'}">${dep ? '+' : '−'}${clp.format(s.amount)}</div>
-      <button data-sedit="${s.id}">Editar</button></div></div>`;
+      <div style="text-align:right"><div class="amt ${dep ? 'pos' : 'neg'}">${dep ? '+' : '−'}${clp.format(s.amount)}</div></div></div>`;
   }).join('') : '<div class="empty">Toca + para registrar un depósito o retiro</div>';
 }
 

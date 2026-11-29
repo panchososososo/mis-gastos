@@ -210,3 +210,6 @@ html.locked, html.locked body { overflow: hidden; }
 .cat-filter { padding: 9px 12px; font-size: 14px; margin: 2px 0 4px; }
 #filterSum { margin: 2px 0 6px; }
 #byCat .cat-row { cursor: pointer; }
+/* ---------- tocar un movimiento para editarlo ---------- */
+.list-item.tap { cursor: pointer; border-radius: 12px; transition: background .15s; -webkit-tap-highlight-color: transparent; }
+.list-item.tap:active { background: var(--accent-soft); }

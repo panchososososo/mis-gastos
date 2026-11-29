@@ -50,6 +50,7 @@ function monthName(ym) {
 const fmtDay = d => new Date(d + 'T12:00').toLocaleDateString('es-CL', { weekday: 'short', day: 'numeric' });
 const fmtDate = d => new Date(d + 'T12:00').toLocaleDateString('es-CL', { day: 'numeric', month: 'short', year: '2-digit' });
 const parseAmount = s => parseInt(String(s).replace(/\D/g, ''), 10) || 0;
+const capFirst = s => { s = String(s || '').trim(); return s ? s[0].toLocaleUpperCase('es') + s.slice(1) : s; };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const byDateDesc = (a, b) => b.date.localeCompare(a.date) || (b.created || 0) - (a.created || 0);
 const pad = n => String(n).padStart(2, '0');

@@ -62,10 +62,9 @@ function renderSearch() {
       <span style="color:var(--muted)">(≈ ${clp.format(Math.round(sumOf(inYear) / monthsWith))}/mes)</span> · Total: <b>${clp.format(sumOf(hits))}</b></div>`
     + hits.slice(0, 40).map(m => {
       const c = catOf(m.cat), inc = m.type === 'ingreso';
-      return `<div class="list-item"><div class="emoji">${c.e}</div>
+      return `<div class="list-item tap" data-edit="${m.id}"><div class="emoji">${c.e}</div>
         <div><div>${m.note ? esc(m.note) : c.name}${tcBadge(m)}</div><div class="meta">${c.name} · ${fmtDate(m.date)}</div></div>
-        <div style="text-align:right"><div class="amt ${inc ? 'pos' : ''}">${inc ? '+' : ''}${clp.format(m.amount)}</div>
-        <button data-edit="${m.id}">Editar</button></div></div>`;
+        <div style="text-align:right"><div class="amt ${inc ? 'pos' : ''}">${inc ? '+' : ''}${clp.format(m.amount)}</div></div></div>`;
     }).join('') + (hits.length > 40 ? `<div class="empty">… y ${hits.length - 40} más</div>` : '');
 }
 function renderAna() { renderChart(); renderCompare(); renderSearch(); renderYear(); }
