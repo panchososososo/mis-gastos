@@ -70,8 +70,8 @@
 
     <section class="card">
       <div class="tiles">
-        <div class="tile"><div class="lbl">Ingresos</div><div class="val pos" id="tIn">$0</div></div>
-        <div class="tile"><div class="lbl">Egresos</div><div class="val" id="tOut">$0</div></div>
+        <div class="tile tap-tile" data-tf="ingreso"><div class="lbl">Ingresos ›</div><div class="val pos" id="tIn">$0</div></div>
+        <div class="tile tap-tile" data-tf="egreso"><div class="lbl">Egresos ›</div><div class="val" id="tOut">$0</div></div>
         <div class="tile"><div class="lbl">Saldo</div><div class="val" id="tBal">$0</div></div>
       </div>
       <div class="total-label">Gastos del mes</div>
@@ -99,6 +99,7 @@
           <button data-f="notc">Sin TC</button>
         </div>
       </div>
+      <button type="button" class="mini type-chip" id="typeChip" hidden></button>
       <select id="catFilter" class="cat-filter" aria-label="Filtrar por categoría"></select>
       <div class="budget-info" id="filterSum" hidden></div>
       <div id="list"></div>

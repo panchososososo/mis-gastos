@@ -69,13 +69,16 @@ function renderMes() {
     + (withMovs.length ? `<optgroup label="Con movimientos este mes">${withMovs.map(opt).join('')}</optgroup>` : '')
     + `<optgroup label="${withMovs.length ? 'Sin movimientos este mes' : 'Categorías'}">${rest.map(opt).join('')}</optgroup>`;
 
-  const shown = items.filter(m => (tcFilter === 'all' || (tcFilter === 'tc' ? m.tc : (m.type === 'egreso' && !m.tc)))
+  const shown = items.filter(m => (typeFilter === 'all' || m.type === typeFilter) && (tcFilter === 'all' || (tcFilter === 'tc' ? m.tc : (m.type === 'egreso' && !m.tc)))
     && (catFilter === 'all' || m.cat === catFilter));
-  const filtered = tcFilter !== 'all' || catFilter !== 'all';
+  const filtered = typeFilter !== 'all' || tcFilter !== 'all' || catFilter !== 'all';
+  $('typeChip').hidden = typeFilter === 'all';
+  $('typeChip').textContent = typeFilter === 'ingreso' ? '💖 Solo ingresos  ✕' : '💸 Solo egresos  ✕';
+  document.querySelectorAll('[data-tf]').forEach(t => t.classList.toggle('sel', t.dataset.tf === typeFilter));
   const emptyMsg = filtered ? 'Sin movimientos con este filtro' : 'Toca + para agregar un movimiento';
   const net = shown.reduce((s, m) => s + (m.type === 'ingreso' ? -m.amount : m.amount), 0);
   $('filterSum').hidden = !filtered || !shown.length;
-  $('filterSum').innerHTML = `<span>${shown.length} ${shown.length === 1 ? 'movimiento' : 'movimientos'}</span><span>Total <b>${clp.format(Math.abs(net))}</b>${net < 0 ? ' (ingreso)' : ''}</span>`;
+  $('filterSum').innerHTML = `<span>${shown.length} ${shown.length === 1 ? 'movimiento' : 'movimientos'}</span><span>Total <b>${clp.format(Math.abs(net))}</b>${net < 0 && typeFilter !== 'ingreso' ? ' (ingreso)' : ''}</span>`;
   $('list').innerHTML = shown.length ? shown.map(m => {
     const c = catOf(m.cat), inc = m.type === 'ingreso';
     return `<div class="list-item tap" data-edit="${m.id}"><div class="emoji">${c.e}</div>
@@ -163,10 +166,17 @@ function renderQuick() {
 
 $('tcFilter').onclick = e => { const b = e.target.closest('[data-f]'); if (b) { tcFilter = b.dataset.f; renderMes(); } };
 $('catFilter').onchange = () => { catFilter = $('catFilter').value; renderMes(); };
+// tocar Ingresos / Egresos del resumen muestra solo esos movimientos (tocar de nuevo lo quita)
+document.querySelectorAll('[data-tf]').forEach(t => t.onclick = () => {
+  typeFilter = typeFilter === t.dataset.tf ? 'all' : t.dataset.tf;
+  catFilter = 'all'; tcFilter = 'all'; renderMes();
+  if (typeFilter !== 'all') $('list').closest('section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+$('typeChip').onclick = () => { typeFilter = 'all'; renderMes(); };
 // tocar una categoría en "Egresos por categoría" filtra la lista de movimientos
 $('byCat').onclick = e => {
   const r = e.target.closest('[data-catf]'); if (!r) return;
-  catFilter = r.dataset.catf; tcFilter = 'all'; renderMes();
+  catFilter = r.dataset.catf; tcFilter = 'all'; typeFilter = 'all'; renderMes();
   $('catFilter').closest('section').scrollIntoView({ behavior: 'smooth', block: 'start' });
 };
 $('list').onclick = e => { const b = e.target.closest('[data-edit]'); if (b) openMove(db.movements.find(x => x.id === b.dataset.edit)); };

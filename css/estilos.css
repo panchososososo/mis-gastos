@@ -213,3 +213,7 @@ html.locked, html.locked body { overflow: hidden; }
 /* ---------- tocar un movimiento para editarlo ---------- */
 .list-item.tap { cursor: pointer; border-radius: 12px; transition: background .15s; -webkit-tap-highlight-color: transparent; }
 .list-item.tap:active { background: var(--accent-soft); }
+/* ---------- tocar Ingresos / Egresos ---------- */
+.tap-tile { cursor: pointer; border-radius: 12px; padding: 4px 6px; margin: -4px -6px; border: 1px solid transparent; -webkit-tap-highlight-color: transparent; }
+.tap-tile:active, .tap-tile.sel { background: var(--accent-soft); border-color: var(--border); }
+.type-chip { display: block; margin: 2px 0 6px; }
