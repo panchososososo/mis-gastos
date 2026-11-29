@@ -206,3 +206,7 @@ html.locked, html.locked body { overflow: hidden; }
 .ytile .lbl { font-size: 12px; color: var(--muted); }
 .ytile .val { font-weight: 700; font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ytile .ysub { font-size: 12px; color: var(--muted); }
+/* ---------- filtro por categoría ---------- */
+.cat-filter { padding: 9px 12px; font-size: 14px; margin: 2px 0 4px; }
+#filterSum { margin: 2px 0 6px; }
+#byCat .cat-row { cursor: pointer; }

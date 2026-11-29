@@ -36,6 +36,7 @@ let db = load();
 let cur = today().slice(0, 7);
 let tab = 'mes';
 let tcFilter = 'all';
+let catFilter = 'all'; // categoría elegida en Movimientos (se mantiene al cambiar de mes)
 let edit = { id: null, type: 'egreso', cat: 'comida' };
 let sedit = { id: null, type: 'deposito' };
 

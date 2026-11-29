@@ -42,11 +42,11 @@ function renderMes() {
       const pct = v / lim, cls = pct > 1 ? 'over' : pct >= 0.8 ? 'near' : '';
       if (pct > 1) overCats.push(c.name);
       const extra = pct > 1 ? `<span class="neg"> · +${clp.format(v - lim)}</span>` : `<span style="color:var(--muted)"> · quedan ${clp.format(lim - v)}</span>`;
-      return `<div class="cat-row"><div class="emoji">${c.e}</div><div class="name">${c.name}${extra}</div>
+      return `<div class="cat-row" data-catf="${id}"><div class="emoji">${c.e}</div><div class="name">${c.name}${extra}</div>
         <div class="amount">${clp.format(v)} <span style="color:var(--muted);font-weight:500">/ ${clp.format(lim)}</span></div>
         <div class="bar ${cls}"><div style="width:${Math.min(pct, 1) * 100}%"></div></div></div>`;
     }
-    return `<div class="cat-row"><div class="emoji">${c.e}</div><div class="name">${c.name}
+    return `<div class="cat-row" data-catf="${id}"><div class="emoji">${c.e}</div><div class="name">${c.name}
       <span style="color:var(--muted)">· ${tout ? Math.round(v / tout * 100) : 0}%</span></div>
       <div class="amount">${clp.format(v)}</div>
       <div class="bar"><div style="width:${v / max * 100}%"></div></div></div>`;
@@ -58,8 +58,21 @@ function renderMes() {
   renderQuick();
   renderBackupBanner();
 
-  const shown = items.filter(m => tcFilter === 'all' || (tcFilter === 'tc' ? m.tc : (m.type === 'egreso' && !m.tc)));
-  const emptyMsg = tcFilter === 'all' ? 'Toca + para agregar un movimiento' : 'Sin movimientos con este filtro';
+  // filtro por categoría: solo las que tienen movimientos este mes (más la elegida, aunque no tenga)
+  const counts = {};
+  items.forEach(m => counts[m.cat] = (counts[m.cat] || 0) + 1);
+  if (catFilter !== 'all' && !counts[catFilter]) counts[catFilter] = 0;
+  const catIds = Object.keys(counts).sort((a, b) => counts[b] - counts[a] || catOf(a).name.localeCompare(catOf(b).name));
+  $('catFilter').innerHTML = `<option value="all">Todas las categorías (${items.length})</option>`
+    + catIds.map(id => `<option value="${id}" ${id === catFilter ? 'selected' : ''}>${catOf(id).e} ${catOf(id).name} (${counts[id]})</option>`).join('');
+
+  const shown = items.filter(m => (tcFilter === 'all' || (tcFilter === 'tc' ? m.tc : (m.type === 'egreso' && !m.tc)))
+    && (catFilter === 'all' || m.cat === catFilter));
+  const filtered = tcFilter !== 'all' || catFilter !== 'all';
+  const emptyMsg = filtered ? 'Sin movimientos con este filtro' : 'Toca + para agregar un movimiento';
+  const net = shown.reduce((s, m) => s + (m.type === 'ingreso' ? -m.amount : m.amount), 0);
+  $('filterSum').hidden = !filtered || !shown.length;
+  $('filterSum').innerHTML = `<span>${shown.length} ${shown.length === 1 ? 'movimiento' : 'movimientos'}</span><span>Total <b>${clp.format(Math.abs(net))}</b>${net < 0 ? ' (ingreso)' : ''}</span>`;
   $('list').innerHTML = shown.length ? shown.map(m => {
     const c = catOf(m.cat), inc = m.type === 'ingreso';
     return `<div class="list-item"><div class="emoji">${c.e}</div>
@@ -147,4 +160,11 @@ function renderQuick() {
 }
 
 $('tcFilter').onclick = e => { const b = e.target.closest('[data-f]'); if (b) { tcFilter = b.dataset.f; renderMes(); } };
+$('catFilter').onchange = () => { catFilter = $('catFilter').value; renderMes(); };
+// tocar una categoría en "Egresos por categoría" filtra la lista de movimientos
+$('byCat').onclick = e => {
+  const r = e.target.closest('[data-catf]'); if (!r) return;
+  catFilter = r.dataset.catf; tcFilter = 'all'; renderMes();
+  $('catFilter').closest('section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+};
 $('list').onclick = e => { const b = e.target.closest('[data-edit]'); if (b) openMove(db.movements.find(x => x.id === b.dataset.edit)); };
