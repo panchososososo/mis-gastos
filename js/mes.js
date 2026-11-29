@@ -58,16 +58,10 @@ function renderMes() {
   renderQuick();
   renderBackupBanner();
 
-  // filtro por categoría: siempre todas; primero las que tienen movimientos este mes
-  const counts = {};
-  items.forEach(m => counts[m.cat] = (counts[m.cat] || 0) + 1);
-  const opt = c => `<option value="${c.id}" ${c.id === catFilter ? 'selected' : ''}>${c.e} ${c.name}${c.id === 'otros_ing' ? ' (ingreso)' : ''}</option>`;
-  const allCats = [...CATS_EGRESO, ...CATS_INGRESO];
-  const withMovs = allCats.filter(c => counts[c.id]).sort((a, b) => counts[b.id] - counts[a.id]);
-  const rest = allCats.filter(c => !counts[c.id]);
-  $('catFilter').innerHTML = '<option value="all">Todas las categorías</option>'
-    + (withMovs.length ? `<optgroup label="Con movimientos este mes">${withMovs.map(opt).join('')}</optgroup>` : '')
-    + `<optgroup label="${withMovs.length ? 'Sin movimientos este mes' : 'Categorías'}">${rest.map(opt).join('')}</optgroup>`;
+  // filtro por categoría: botón con la elegida; la lista se arma al abrirla (openCatFilter)
+  $('catFilterBtn').innerHTML = catFilter === 'all' ? '<span>🗂️ Todas las categorías</span><b>▾</b>'
+    : `<span>${catOf(catFilter).e} ${catLabel(catOf(catFilter))}</span><b>▾</b>`;
+  $('catFilterBtn').classList.toggle('on', catFilter !== 'all');
 
   const shown = items.filter(m => (typeFilter === 'all' || m.type === typeFilter) && (tcFilter === 'all' || (tcFilter === 'tc' ? m.tc : (m.type === 'egreso' && !m.tc)))
     && (catFilter === 'all' || m.cat === catFilter));
@@ -165,7 +159,25 @@ function renderQuick() {
 }
 
 $('tcFilter').onclick = e => { const b = e.target.closest('[data-f]'); if (b) { tcFilter = b.dataset.f; renderMes(); } };
-$('catFilter').onchange = () => { catFilter = $('catFilter').value; renderMes(); };
+// ---------- selector de categoría (con el estilo de la app, no la lista del sistema) ----------
+const catLabel = c => c.name + (c.id === 'otros_ing' ? ' (ingreso)' : '');
+function openCatFilter() {
+  const counts = {};
+  db.movements.forEach(m => { if (m.date.startsWith(cur)) counts[m.cat] = (counts[m.cat] || 0) + 1; });
+  const allCats = [...CATS_EGRESO, ...CATS_INGRESO];
+  const withMovs = allCats.filter(c => counts[c.id]).sort((a, b) => counts[b.id] - counts[a.id]);
+  const rest = allCats.filter(c => !counts[c.id]);
+  const btn = c => `<button type="button" data-cf="${c.id}" class="${c.id === catFilter ? 'sel' : ''}"><span>${c.e}</span>${catLabel(c)}</button>`;
+  $('cfBody').innerHTML = `<button type="button" class="cf-all ${catFilter === 'all' ? 'sel' : ''}" data-cf="all">🗂️ Todas las categorías</button>`
+    + (withMovs.length ? `<div class="cf-group">✨ Con movimientos este mes</div><div class="cats">${withMovs.map(btn).join('')}</div>` : '')
+    + `<div class="cf-group">${withMovs.length ? 'Sin movimientos este mes' : 'Categorías'}</div><div class="cats cf-rest">${rest.map(btn).join('')}</div>`;
+  $('dlgCatFilter').showModal();
+}
+$('catFilterBtn').onclick = openCatFilter;
+$('cfBody').onclick = e => {
+  const b = e.target.closest('[data-cf]'); if (!b) return;
+  catFilter = b.dataset.cf; $('dlgCatFilter').close(); renderMes();
+};
 // tocar Ingresos / Egresos del resumen muestra solo esos movimientos (tocar de nuevo lo quita)
 document.querySelectorAll('[data-tf]').forEach(t => t.onclick = () => {
   typeFilter = typeFilter === t.dataset.tf ? 'all' : t.dataset.tf;
@@ -177,6 +189,6 @@ $('typeChip').onclick = () => { typeFilter = 'all'; renderMes(); };
 $('byCat').onclick = e => {
   const r = e.target.closest('[data-catf]'); if (!r) return;
   catFilter = r.dataset.catf; tcFilter = 'all'; typeFilter = 'all'; renderMes();
-  $('catFilter').closest('section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  $('catFilterBtn').closest('section').scrollIntoView({ behavior: 'smooth', block: 'start' });
 };
 $('list').onclick = e => { const b = e.target.closest('[data-edit]'); if (b) openMove(db.movements.find(x => x.id === b.dataset.edit)); };

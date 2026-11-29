@@ -100,7 +100,7 @@
         </div>
       </div>
       <button type="button" class="mini type-chip" id="typeChip" hidden></button>
-      <select id="catFilter" class="cat-filter" aria-label="Filtrar por categoría"></select>
+      <button type="button" id="catFilterBtn" class="cat-filter-btn" aria-label="Filtrar por categoría"></button>
       <div class="budget-info" id="filterSum" hidden></div>
       <div id="list"></div>
     </section>
@@ -360,6 +360,13 @@
       <button type="submit" class="btn primary">Guardar</button>
     </div>
   </form>
+</dialog>
+
+<!-- Filtro por categoría -->
+<dialog id="dlgCatFilter">
+  <h3>🔎 Filtrar por categoría</h3>
+  <div id="cfBody"></div>
+  <div class="row"><button type="button" class="btn" data-close>Cerrar</button></div>
 </dialog>
 
 <!-- Compra en cuotas -->

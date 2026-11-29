@@ -207,7 +207,16 @@ html.locked, html.locked body { overflow: hidden; }
 .ytile .val { font-weight: 700; font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ytile .ysub { font-size: 12px; color: var(--muted); }
 /* ---------- filtro por categoría ---------- */
-.cat-filter { padding: 9px 12px; font-size: 14px; margin: 2px 0 4px; }
+.cat-filter-btn { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 2px 0 4px;
+  padding: 10px 14px; border-radius: 99px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 14px; font-weight: 600; }
+.cat-filter-btn b { color: var(--accent); }
+.cat-filter-btn.on { background: var(--accent-soft); border-color: var(--accent); }
+#dlgCatFilter { background: var(--card); background-image: radial-gradient(circle at 0% 0%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 45%),
+  radial-gradient(circle at 100% 100%, color-mix(in srgb, var(--accent-2) 16%, transparent), transparent 45%); overflow-y: auto; }
+.cf-all { width: 100%; padding: 11px; border-radius: 99px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-weight: 700; }
+.cf-all.sel { background: linear-gradient(90deg, var(--accent), var(--accent-2)); color: var(--on-accent); border-color: transparent; }
+.cf-group { font-size: 13px; font-weight: 700; color: var(--muted); margin: 16px 0 8px; }
+.cf-rest button { opacity: .75; }
 #filterSum { margin: 2px 0 6px; }
 #byCat .cat-row { cursor: pointer; }
 /* ---------- tocar un movimiento para editarlo ---------- */
