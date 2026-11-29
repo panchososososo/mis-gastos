@@ -1,7 +1,8 @@
 // Cachea la app para que funcione sin internet.
 // Al cambiar cualquier archivo, sube la versión para forzar la actualización.
-const CACHE = 'gastos-v13';
-const FILES = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'gastos-v14';
+const FILES = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png',
+  'shortcut-gasto.png', 'shortcut-ahorro.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
