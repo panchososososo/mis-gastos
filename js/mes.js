@@ -58,13 +58,16 @@ function renderMes() {
   renderQuick();
   renderBackupBanner();
 
-  // filtro por categoría: solo las que tienen movimientos este mes (más la elegida, aunque no tenga)
+  // filtro por categoría: siempre todas; primero las que tienen movimientos este mes
   const counts = {};
   items.forEach(m => counts[m.cat] = (counts[m.cat] || 0) + 1);
-  if (catFilter !== 'all' && !counts[catFilter]) counts[catFilter] = 0;
-  const catIds = Object.keys(counts).sort((a, b) => counts[b] - counts[a] || catOf(a).name.localeCompare(catOf(b).name));
+  const opt = c => `<option value="${c.id}" ${c.id === catFilter ? 'selected' : ''}>${c.e} ${c.name}${c.id === 'otros_ing' ? ' (ingreso)' : ''}${counts[c.id] ? ` (${counts[c.id]})` : ''}</option>`;
+  const allCats = [...CATS_EGRESO, ...CATS_INGRESO];
+  const withMovs = allCats.filter(c => counts[c.id]).sort((a, b) => counts[b.id] - counts[a.id]);
+  const rest = allCats.filter(c => !counts[c.id]);
   $('catFilter').innerHTML = `<option value="all">Todas las categorías (${items.length})</option>`
-    + catIds.map(id => `<option value="${id}" ${id === catFilter ? 'selected' : ''}>${catOf(id).e} ${catOf(id).name} (${counts[id]})</option>`).join('');
+    + (withMovs.length ? `<optgroup label="Con movimientos este mes">${withMovs.map(opt).join('')}</optgroup>` : '')
+    + `<optgroup label="${withMovs.length ? 'Sin movimientos este mes' : 'Categorías'}">${rest.map(opt).join('')}</optgroup>`;
 
   const shown = items.filter(m => (tcFilter === 'all' || (tcFilter === 'tc' ? m.tc : (m.type === 'egreso' && !m.tc)))
     && (catFilter === 'all' || m.cat === catFilter));
