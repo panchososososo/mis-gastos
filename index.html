@@ -13,11 +13,29 @@
 <script>
   // Aplica el tema elegido antes de pintar la página (evita un parpadeo de color)
   try { const t = localStorage.getItem('gastos.theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch {}
+  // Con bloqueo activo, oculta todo desde el primer momento (js/bloqueo.js muestra el teclado)
+  try { if (localStorage.getItem('gastos.lock')) document.documentElement.classList.add('locked'); } catch {}
 </script>
 <link rel="stylesheet" href="css/estilos.css">
 </head>
 <body>
 <div class="sparkles" id="sparkles" aria-hidden="true"></div>
+
+<!-- Pantalla de bloqueo -->
+<dialog id="lockScreen" aria-label="App bloqueada">
+  <div class="lock-box">
+    <div class="lock-ico">🔒</div>
+    <div class="lock-title">Mis Gastos</div>
+    <div class="lock-dots" id="lockDots"></div>
+    <div class="lock-msg" id="lockMsg">Ingresa tu PIN</div>
+    <div class="keypad" id="keypad">
+      <button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button>
+      <button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button>
+      <button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button>
+      <button type="button" data-k="bio" id="lockBio" aria-label="Usar huella">👆</button><button type="button" data-k="0">0</button><button type="button" data-k="del" aria-label="Borrar">⌫</button>
+    </div>
+  </div>
+</dialog>
 <header>
   <h1 id="title">Mis Gastos 🎀</h1>
   <div class="month-nav" id="monthNav">
@@ -92,8 +110,11 @@
         <button type="button" data-theme="light">☀️ Claro</button>
         <button type="button" data-theme="dark">🌙 Oscuro</button>
       </div>
+      <label>Bloqueo</label>
+      <button type="button" class="btn" id="btnLock" style="width:100%">🔓 Activar bloqueo con PIN</button>
       <div style="height:12px"></div>
       <div class="tools">
+        <button class="btn" id="btnXlsx">Exportar Excel</button>
         <button class="btn" id="btnCsv">Exportar CSV</button>
         <button class="btn" id="btnBackup">Respaldo (.json)</button>
         <button class="btn" id="btnImport">Importar (.json)</button>
@@ -135,11 +156,7 @@
     </section>
 
     <section class="card">
-      <h2>💳 Tarjeta de crédito</h2>
-      <div class="two">
-        <div><label for="cClose">Día de cierre (facturación)</label><input id="cClose" type="number" min="1" max="31" inputmode="numeric" placeholder="Ej: 20"></div>
-        <div><label for="cPay">Día de pago</label><input id="cPay" type="number" min="1" max="31" inputmode="numeric" placeholder="Ej: 5"></div>
-      </div>
+      <div class="list-head"><h2>💳 Tarjetas de crédito</h2><button class="mini" id="addCard">+ Agregar</button></div>
       <div id="cardStmt"></div>
     </section>
 
@@ -154,6 +171,10 @@
 
   <!-- ===== Pestaña Análisis ===== -->
   <div id="tabAna" hidden>
+    <section class="card">
+      <div class="list-head"><h2 id="yearTitle">🎉 Tu año</h2><button class="mini" id="yearShare">📸 Compartir</button></div>
+      <div id="yearBox"></div>
+    </section>
     <section class="card">
       <h2>🔎 Buscar</h2>
       <input id="q" type="search" placeholder="Ej: Uber, Líder, sushi…" autocomplete="off">
@@ -203,6 +224,7 @@
     <label for="mDate">Fecha</label>
     <input id="mDate" type="date" required>
     <label class="check" id="mTcRow"><input type="checkbox" id="mTc"> 💳 Pagado con tarjeta de crédito</label>
+    <div id="mCardBox" hidden><label for="mCard">¿Con cuál tarjeta?</label><select id="mCard"></select></div>
     <label class="check" id="mOweRow"><input type="checkbox" id="mOwe"> 👯 Alguien me debe parte de esto</label>
     <div class="two" id="mOweBox" hidden>
       <div><label for="mOweWho">¿Quién?</label><input id="mOweWho" list="peopleList" maxlength="30" placeholder="Nombre" autocomplete="off"></div>
@@ -259,6 +281,7 @@
       <div><label for="rDay">Día del mes</label><input id="rDay" type="number" min="1" max="31" inputmode="numeric" value="1"></div>
     </div>
     <label class="check" id="rTcRow"><input type="checkbox" id="rTc"> 💳 Se paga con tarjeta de crédito</label>
+    <div id="rCardBox" hidden><label for="rCard">¿Con cuál tarjeta?</label><select id="rCard"></select></div>
     <div class="row">
       <button type="button" class="btn danger" id="rDelete" hidden>Eliminar</button>
       <button type="button" class="btn" data-close>Cancelar</button>
@@ -298,6 +321,44 @@
   </form>
 </dialog>
 
+<!-- Tarjeta de crédito -->
+<dialog id="dlgCard">
+  <form method="dialog" id="formCard">
+    <h3 id="cTitle">Tarjeta</h3>
+    <label for="cName">Nombre</label>
+    <input id="cName" maxlength="14" placeholder="Ej: Visa, CMR, Banco" required autocomplete="off">
+    <div class="two">
+      <div><label for="cClose">Día de cierre (facturación)</label><input id="cClose" type="number" min="1" max="31" inputmode="numeric" placeholder="Ej: 20"></div>
+      <div><label for="cPay">Día de pago</label><input id="cPay" type="number" min="1" max="31" inputmode="numeric" placeholder="Ej: 5"></div>
+    </div>
+    <div class="row">
+      <button type="button" class="btn danger" id="cDelete" hidden>Eliminar</button>
+      <button type="button" class="btn" data-close>Cancelar</button>
+      <button type="submit" class="btn primary">Guardar</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Configurar bloqueo -->
+<dialog id="dlgLock">
+  <form method="dialog" id="formLock">
+    <h3 id="lkTitle">🔒 Bloqueo</h3>
+    <div id="lkCurBox"><label for="lkCur">PIN actual</label>
+      <input id="lkCur" type="password" inputmode="numeric" maxlength="6" autocomplete="off"></div>
+    <label for="lkNew1" id="lkNewLbl">Elige un PIN de 4 a 6 números</label>
+    <input id="lkNew1" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="PIN">
+    <input id="lkNew2" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="Repite el PIN" style="margin-top:8px">
+    <label class="check" id="lkBioRow"><input type="checkbox" id="lkBio"> 👆 Desbloquear también con huella</label>
+    <p class="hint" id="lkNoBio" hidden>Este navegador no ofrece huella aquí; puedes usar solo el PIN.</p>
+    <p class="hint">Se pide al abrir la app y al volver a ella después de 1 minuto. Anota tu PIN: si lo olvidas (y no tienes huella activada) no podrás entrar.</p>
+    <div class="row">
+      <button type="button" class="btn danger" id="lkOff" hidden>Quitar</button>
+      <button type="button" class="btn" data-close>Cancelar</button>
+      <button type="submit" class="btn primary">Guardar</button>
+    </div>
+  </form>
+</dialog>
+
 <!-- Compra en cuotas -->
 <dialog id="dlgCuota">
   <form method="dialog" id="formCuota">
@@ -312,7 +373,8 @@
     </div>
     <label for="qDate">Fecha de esa cuota</label>
     <input id="qDate" type="date" required>
-    <label class="check"><input type="checkbox" id="qTc" checked> 💳 Con tarjeta de crédito</label>
+    <label class="check" id="qTcRow"><input type="checkbox" id="qTc" checked> 💳 Con tarjeta de crédito</label>
+    <div id="qCardBox" hidden><label for="qCard">¿Con cuál tarjeta?</label><select id="qCard"></select></div>
     <div class="preview" id="qPreview"></div>
     <div class="row">
       <button type="button" class="btn" data-close>Cancelar</button>
@@ -330,7 +392,10 @@
 <script src="js/ahorros.js"></script>
 <script src="js/plan.js"></script>
 <script src="js/analisis.js"></script>
+<script src="js/resumen.js"></script>
 <script src="js/opciones.js"></script>
+<script src="js/excel.js"></script>
+<script src="js/bloqueo.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

@@ -63,7 +63,7 @@ function renderMes() {
   $('list').innerHTML = shown.length ? shown.map(m => {
     const c = catOf(m.cat), inc = m.type === 'ingreso';
     return `<div class="list-item"><div class="emoji">${c.e}</div>
-      <div><div>${m.note ? esc(m.note) : c.name}${m.tc ? '<span class="badge">💳 TC</span>' : ''}${oweBadge(m)}</div><div class="meta">${c.name} · ${fmtDay(m.date)}</div></div>
+      <div><div>${m.note ? esc(m.note) : c.name}${tcBadge(m)}${oweBadge(m)}</div><div class="meta">${c.name} · ${fmtDay(m.date)}</div></div>
       <div style="text-align:right"><div class="amt ${inc ? 'pos' : ''}">${inc ? '+' : ''}${clp.format(m.amount)}</div>
       <button data-edit="${m.id}">Editar</button></div></div>`;
   }).join('') : `<div class="empty">${emptyMsg}</div>`;
@@ -119,7 +119,7 @@ function renderPending() {
   $('pendList').innerHTML = list.map(r => {
     const c = catOf(r.cat), inc = r.type === 'ingreso';
     return `<div class="list-item"><div class="emoji">${c.e}</div>
-      <div><div>${esc(r.note)}${r.tc ? '<span class="badge">💳 TC</span>' : ''}</div><div class="meta">${c.name} · día ${r.day}</div></div>
+      <div><div>${esc(r.note)}${tcBadge(r)}</div><div class="meta">${c.name} · día ${r.day}</div></div>
       <div style="text-align:right"><div class="amt ${inc ? 'pos' : ''}">${inc ? '+' : ''}${clp.format(r.amount)}</div>
       <div class="pend-actions"><button class="skip" data-skip="${r.id}">Omitir</button><button class="ok" data-confirm="${r.id}">✓ Confirmar</button></div></div></div>`;
   }).join('');
@@ -128,7 +128,7 @@ $('pendList').onclick = e => {
   const c = e.target.closest('[data-confirm]'), s = e.target.closest('[data-skip]');
   if (c) {
     const r = db.recurring.find(x => x.id === c.dataset.confirm);
-    openMove(null, { type: r.type, cat: r.cat, amount: r.amount, note: r.note, tc: r.tc, date: dateIn(cur, r.day), rec: r.id, title: 'Confirmar gasto fijo' });
+    openMove(null, { type: r.type, cat: r.cat, amount: r.amount, note: r.note, tc: r.tc, cardId: r.cardId, date: dateIn(cur, r.day), rec: r.id, title: 'Confirmar gasto fijo' });
   } else if (s) {
     db.skipped.push(s.dataset.skip + '|' + cur); save(); render(); toast('Omitido este mes');
   }
@@ -142,7 +142,7 @@ function renderQuick() {
   $('quickList').onclick = e => {
     const b = e.target.closest('[data-q]'); if (!b) return;
     const m = items[+b.dataset.q];
-    openMove(null, { type: 'egreso', cat: m.cat, amount: m.amount, note: m.note, tc: m.tc, date: defaultDate(), title: `⚡ ${m.note}` });
+    openMove(null, { type: 'egreso', cat: m.cat, amount: m.amount, note: m.note, tc: m.tc, cardId: m.cardId, date: defaultDate(), title: `⚡ ${m.note}` });
   };
 }
 

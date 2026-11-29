@@ -1,12 +1,23 @@
 // Datos guardados, estado de la pantalla y cálculos (sin dibujar nada)
 // ---------- datos ----------
 // recurring: gastos/ingresos fijos · skipped: "idFijo|YYYY-MM" omitidos · catBudgets: { categoria: límite }
-// goals: { fondo: { amount, date: 'YYYY-MM' } } · card: días de cierre y pago de la tarjeta
-function emptyDb() { return { movements: [], savings: [], funds: [...DEFAULT_FUNDS], budget: 0, recurring: [], skipped: [], catBudgets: {}, goals: {}, card: { close: 0, pay: 0 } }; }
+// goals: { fondo: { amount, date: 'YYYY-MM' } } · cards: [{ id, name, close, pay }] tarjetas de crédito
+// Un movimiento con tc: true puede llevar cardId (la tarjeta usada); sin cardId queda "sin especificar".
+function emptyDb() { return { movements: [], savings: [], funds: [...DEFAULT_FUNDS], budget: 0, recurring: [], skipped: [], catBudgets: {}, goals: {}, cards: [] }; }
+// Versiones antiguas tenían una sola tarjeta en `card: { close, pay }`: pasa a ser "Tarjeta 1".
+// Los movimientos ya marcados con TC no se asignan a ninguna tarjeta (decisión del usuario).
+function migrate(d) {
+  if (!Array.isArray(d.cards)) {
+    const c = d.card;
+    d.cards = c && c.close && c.pay ? [{ id: newId(), name: 'Tarjeta 1', close: c.close, pay: c.pay }] : [];
+  }
+  delete d.card;
+  return d;
+}
 function load() {
   try {
     const v2 = JSON.parse(localStorage.getItem(KEY));
-    if (v2) return Object.assign(emptyDb(), v2);
+    if (v2) return Object.assign(emptyDb(), migrate(v2));
     const v1 = JSON.parse(localStorage.getItem('gastos.v1')); // migración desde la versión 1
     if (v1) {
       const db = emptyDb();
@@ -168,18 +179,31 @@ function cuotaGroups() {
   }).filter(g => g.future.length).sort((a, b) => a.last.localeCompare(b.last));
 }
 
-// ---------- estado de cuenta de la tarjeta ----------
+// ---------- tarjetas de crédito ----------
+const cardById = id => db.cards.find(c => c.id === id);
+const tcBadge = m => !m.tc ? '' : `<span class="badge">💳 ${cardById(m.cardId) ? esc(cardById(m.cardId).name) : 'TC'}</span>`;
+// tarjeta sugerida para un gasto nuevo: la última usada, o la primera
+function lastCardId() {
+  const m = db.movements.filter(x => x.tc && cardById(x.cardId)).sort(byDateDesc)[0];
+  return m ? m.cardId : db.cards.length ? db.cards[0].id : '';
+}
+const cardOptions = sel => db.cards.map(c => `<option value="${c.id}" ${c.id === sel ? 'selected' : ''}>💳 ${esc(c.name)}</option>`).join('')
+  + `<option value="" ${cardById(sel) ? '' : 'selected'}>Sin especificar</option>`;
+// movimientos con TC sin tarjeta válida, de los últimos 3 meses
+const unassignedTc = () => { const from = shiftMonth(today().slice(0, 7), -2) + '-01';
+  return db.movements.filter(m => m.type === 'egreso' && m.tc && !cardById(m.cardId) && m.date >= from).sort(byDateDesc); };
 
+// ---------- estado de cuenta de una tarjeta ----------
 // períodos de facturación: el abierto (cierra en curClose) y el ya facturado (cerró en prevClose)
-function cardPeriods() {
-  const { close, pay } = db.card, t = today(), ym = t.slice(0, 7);
+function cardPeriods(card) {
+  const { close, pay } = card, t = today(), ym = t.slice(0, 7);
   const closeOn = m => dateIn(m, close);
   const curClose = t <= closeOn(ym) ? closeOn(ym) : closeOn(shiftMonth(ym, 1));
   const prevClose = closeOn(shiftMonth(curClose.slice(0, 7), -1));
   const prevPrev = closeOn(shiftMonth(curClose.slice(0, 7), -2));
   const payFor = c => dateIn(pay > close ? c.slice(0, 7) : shiftMonth(c.slice(0, 7), 1), pay);
   const period = (from, to) => {
-    const items = db.movements.filter(m => m.type === 'egreso' && m.tc && m.date > from && m.date <= to).sort(byDateDesc);
+    const items = db.movements.filter(m => m.type === 'egreso' && m.tc && m.cardId === card.id && m.date > from && m.date <= to).sort(byDateDesc);
     return { from: addDays(from, 1), to, items, total: items.reduce((s, m) => s + m.amount, 0), payDate: payFor(to) };
   };
   return { open: period(prevClose, curClose), billed: period(prevPrev, prevClose) };

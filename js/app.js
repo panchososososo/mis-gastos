@@ -31,8 +31,8 @@ render();
   const what = new URLSearchParams(location.search).get('nuevo');
   if (!what) return;
   history.replaceState(null, '', location.pathname); // que al recargar no se vuelva a abrir
-  if (what === 'ahorro') { tab = 'ahorro'; render(); openSave(null); }
-  else { tab = 'mes'; cur = today().slice(0, 7); render(); openMove(null); }
+  if (what === 'ahorro') { tab = 'ahorro'; render(); whenUnlocked(() => openSave(null)); }
+  else { tab = 'mes'; cur = today().slice(0, 7); render(); whenUnlocked(() => openMove(null)); }
 })();
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');

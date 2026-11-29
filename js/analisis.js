@@ -63,11 +63,11 @@ function renderSearch() {
     + hits.slice(0, 40).map(m => {
       const c = catOf(m.cat), inc = m.type === 'ingreso';
       return `<div class="list-item"><div class="emoji">${c.e}</div>
-        <div><div>${m.note ? esc(m.note) : c.name}${m.tc ? '<span class="badge">💳 TC</span>' : ''}</div><div class="meta">${c.name} · ${fmtDate(m.date)}</div></div>
+        <div><div>${m.note ? esc(m.note) : c.name}${tcBadge(m)}</div><div class="meta">${c.name} · ${fmtDate(m.date)}</div></div>
         <div style="text-align:right"><div class="amt ${inc ? 'pos' : ''}">${inc ? '+' : ''}${clp.format(m.amount)}</div>
         <button data-edit="${m.id}">Editar</button></div></div>`;
     }).join('') + (hits.length > 40 ? `<div class="empty">… y ${hits.length - 40} más</div>` : '');
 }
-function renderAna() { renderChart(); renderCompare(); renderSearch(); }
+function renderAna() { renderChart(); renderCompare(); renderSearch(); renderYear(); }
 $('q').addEventListener('input', renderSearch);
 $('qResults').onclick = e => { const b = e.target.closest('[data-edit]'); if (b) openMove(db.movements.find(x => x.id === b.dataset.edit)); };

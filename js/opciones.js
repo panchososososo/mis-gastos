@@ -5,7 +5,7 @@ $('btnCsv').onclick = () => {
   if (!db.movements.length && !db.savings.length) { toast('No hay datos para exportar'); return; }
   const q = s => `"${String(s).replace(/"/g, '""')}"`;
   const lines = [['fecha', 'tipo', 'categoria_o_fondo', 'monto_clp', 'nota', 'tarjeta_credito'].join(';')];
-  db.movements.forEach(m => lines.push([m.date, m.type === 'ingreso' ? 'Ingreso' : 'Egreso', q(catOf(m.cat).name), m.amount, q(m.note), m.tc ? 'Sí' : 'No'].join(';')));
+  db.movements.forEach(m => lines.push([m.date, m.type === 'ingreso' ? 'Ingreso' : 'Egreso', q(catOf(m.cat).name), m.amount, q(m.note), m.tc ? q(cardById(m.cardId) ? cardById(m.cardId).name : 'Sí') : 'No'].join(';')));
   db.savings.forEach(s => lines.push([s.date, s.type === 'deposito' ? 'Depósito ahorro' : 'Retiro ahorro', q(s.fund), s.amount, q(s.note), ''].join(';')));
   const body = [lines[0], ...lines.slice(1).sort()].join('\r\n');
   download(`gastos-${today()}.csv`, '﻿' + body, 'text/csv;charset=utf-8');
@@ -54,7 +54,8 @@ $('fileImport').onchange = async e => {
     skipped: data.skipped ?? db.skipped,
     catBudgets: data.catBudgets ?? db.catBudgets,
     goals: data.goals ?? db.goals,
-    card: data.card ?? db.card,
+    // respaldos antiguos traen una sola tarjeta en `card`
+    cards: data.cards ?? (data.card && data.card.close ? migrate({ card: data.card }).cards : db.cards),
   };
   if (!db.funds.length) db.funds = [...DEFAULT_FUNDS];
   save(); render(); toast('Datos importados');

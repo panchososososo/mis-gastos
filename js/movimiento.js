@@ -6,6 +6,7 @@ function renderMoveForm() {
   if (!cats.some(c => c.id === edit.cat)) edit.cat = cats[0].id;
   $('mTcRow').hidden = edit.type !== 'egreso';
   $('mOweRow').hidden = edit.type !== 'egreso';
+  syncCardBox('m');
   $('mOweBox').hidden = edit.type !== 'egreso' || !$('mOwe').checked;
   $('catPicker').innerHTML = cats.map(c =>
     `<button type="button" data-cat="${c.id}" class="${c.id === edit.cat ? 'sel' : ''}"><span>${c.e}</span>${c.name}</button>`).join('');
@@ -22,6 +23,8 @@ function openMove(m, pre) {
   $('mDate').value = src ? src.date : defaultDate();
   $('mNote').value = src ? src.note : '';
   $('mTc').checked = !!(src && src.tc);
+  // con TC: su tarjeta (o 'sin especificar'); sin TC: la última usada, por si la marca
+  $('mCard').innerHTML = cardOptions(src && src.tc ? src.cardId || '' : lastCardId());
   const ow = m && m.owed;
   $('mOwe').checked = !!ow;
   $('mOweWho').value = ow ? ow.who : '';
@@ -56,6 +59,7 @@ $('formMove').onsubmit = e => {
   const amount = parseAmount($('mAmount').value);
   if (!amount) { e.preventDefault(); toast('Ingresa un monto'); return; }
   const data = { type: edit.type, cat: edit.cat, amount, date: $('mDate').value || today(), note: $('mNote').value.trim(), tc: edit.type === 'egreso' && $('mTc').checked };
+  data.cardId = data.tc ? $('mCard').value || undefined : undefined;
   // me deben
   const prevOwed = edit.id ? db.movements.find(x => x.id === edit.id).owed : null;
   if (edit.type === 'egreso' && $('mOwe').checked) {
@@ -74,3 +78,8 @@ $('mDelete').onclick = () => {
   db.movements = db.movements.filter(x => x.id !== edit.id);
   save(); $('dlgMove').close(); render(); toast('Movimiento eliminado');
 };
+
+// ---------- selector de tarjeta (movimiento, fijo y cuotas) ----------
+// Aparece bajo el check de TC solo si está marcado y hay tarjetas creadas. p: prefijo 'm', 'r' o 'q'
+function syncCardBox(p) { $(p + 'CardBox').hidden = !db.cards.length || !$(p + 'Tc').checked || $(p + 'TcRow').hidden; }
+['m', 'r', 'q'].forEach(p => $(p + 'Tc').addEventListener('change', () => syncCardBox(p)));
