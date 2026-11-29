@@ -1,0 +1,7 @@
+# Datos personales: nunca se publican
+*.xlsx
+*.json
+!manifest.json
+__pycache__/
+herramientas/
+_test.json
