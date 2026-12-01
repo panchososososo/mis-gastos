@@ -82,4 +82,4 @@ $('mDelete').onclick = () => {
 // ---------- selector de tarjeta (movimiento, fijo y cuotas) ----------
 // Aparece bajo el check de TC solo si está marcado y hay tarjetas creadas. p: prefijo 'm', 'r' o 'q'
 function syncCardBox(p) { $(p + 'CardBox').hidden = !db.cards.length || !$(p + 'Tc').checked || $(p + 'TcRow').hidden; }
-['m', 'r', 'q'].forEach(p => $(p + 'Tc').addEventListener('change', () => syncCardBox(p)));
+['m', 'r', 'q', 'ce'].forEach(p => $(p + 'Tc').addEventListener('change', () => syncCardBox(p)));

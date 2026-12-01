@@ -18,10 +18,10 @@ function renderPlan() {
   $('cuotaSummary').innerHTML = gs.length ? `<div class="summary-pill">
       <div><div class="lbl">Te queda por pagar</div><div class="val">${clp.format(gs.reduce((s, g) => s + g.remaining, 0))}</div></div>
       <div><div class="lbl">Cuotas de ${shortMonth(nextYm)}</div><div class="val">${clp.format(nextMonth)}</div></div></div>` : '';
-  $('cuotaList').innerHTML = gs.length ? gs.map(g => `<div class="list-item"><div class="emoji">💳</div>
+  $('cuotaList').innerHTML = gs.length ? gs.map(g => `<div class="list-item tap" data-qedit="${esc(g.key)}"><div class="emoji">💳</div>
       <div><div>${esc(g.name)}</div><div class="meta">${g.paid} de ${g.total} pagadas · termina ${shortMonth(g.last.slice(0, 7))}</div></div>
       <div style="text-align:right"><div class="amt">${clp.format(g.remaining)}</div>
-      <button data-qdel="${esc(g.key)}">Quitar futuras</button></div></div>`).join('')
+      <div class="meta">${g.future.length} por pagar</div></div></div>`).join('')
     : '<div class="empty">No tienes cuotas pendientes</div>';
 
   renderCard();
@@ -174,11 +174,75 @@ $('formCuota').onsubmit = e => {
   }));
   save(); render(); toast(`${p.list.length} cuotas guardadas`);
 };
+// ---------- editar una compra en cuotas ----------
+// Nombre y N° total se aplican a todas las cuotas (cambia "Nombre i/N"); monto, día y tarjeta solo a las que faltan.
+// Subir el N° agrega cuotas al final; bajarlo quita las últimas (solo si aún no se pagan).
+let qedit = null; // grupo que se edita (de cuotaGroups)
+const cuotaNum = m => +(m.note.match(/(\d+)\s*\/\s*\d+\s*$/) || [0, 0])[1];
+function cuotaEditPlan() {
+  const g = qedit, name = $('ceName').value.trim(), amount = parseAmount($('ceAmount').value);
+  const n = Math.max(1, parseInt($('ceN').value, 10) || g.total);
+  const day = Math.min(31, Math.max(1, parseInt($('ceDay').value, 10) || 1));
+  const maxI = Math.max(...g.items.map(cuotaNum));
+  const last = g.items[g.items.length - 1];
+  const added = [];
+  for (let i = maxI + 1, k = 1; i <= n; i++, k++) added.push({ i, date: dateIn(shiftMonth(last.date.slice(0, 7), k), day) });
+  const removed = g.items.filter(m => cuotaNum(m) > n);
+  const keptFuture = g.future.filter(m => cuotaNum(m) <= n);
+  return {
+    name, amount, n, day, added, removed, paidRemoved: removed.filter(m => !g.future.includes(m)),
+    left: keptFuture.length + added.length,
+    lastDate: added.length ? added[added.length - 1].date : (keptFuture.length ? keptFuture[keptFuture.length - 1].date : null),
+  };
+}
+function updateCuotaEditPreview() {
+  const p = cuotaEditPlan();
+  if (p.paidRemoved.length) { $('cePreview').innerHTML = `⚠️ No puedes bajar a ${p.n} cuotas: ya pagaste la cuota ${Math.max(...p.paidRemoved.map(cuotaNum))}.`; return; }
+  $('cePreview').innerHTML = !p.amount ? 'Ingresa el monto de cada cuota.'
+    : p.left ? `Quedarán <b>${p.left} ${p.left === 1 ? 'cuota' : 'cuotas'}</b> de ${clp.format(p.amount)} (${clp.format(p.amount * p.left)}), hasta ${shortMonth(p.lastDate.slice(0, 7))}.`
+    : 'No quedarán cuotas por pagar.';
+}
+function openCuotaEdit(g) {
+  qedit = g;
+  const ref = g.future[0] || g.items[g.items.length - 1];
+  $('ceTitle').textContent = `💳 ${g.name}`;
+  $('ceInfo').textContent = `${g.paid} de ${g.total} pagadas · las ya pagadas no se modifican`;
+  $('ceName').value = g.name;
+  $('ceAmount').value = clp.format(ref.amount);
+  $('ceN').value = g.total; $('ceN').min = g.paid || 1;
+  $('ceDay').value = Number(ref.date.slice(8, 10));
+  $('ceTc').checked = !!ref.tc;
+  $('ceCard').innerHTML = cardOptions(ref.tc ? ref.cardId || '' : lastCardId()); syncCardBox('ce');
+  updateCuotaEditPreview();
+  $('dlgCuotaEdit').showModal();
+}
 $('cuotaList').onclick = e => {
-  const b = e.target.closest('[data-qdel]'); if (!b) return;
-  const g = cuotaGroups().find(x => x.key === b.dataset.qdel); if (!g) return;
+  const r = e.target.closest('[data-qedit]'); if (!r) return;
+  const g = cuotaGroups().find(x => x.key === r.dataset.qedit); if (g) openCuotaEdit(g);
+};
+$('formCuotaEdit').addEventListener('input', updateCuotaEditPreview);
+$('formCuotaEdit').onsubmit = e => {
+  const g = qedit, p = cuotaEditPlan();
+  if (!p.name || !p.amount) { e.preventDefault(); toast(!p.name ? 'Ponle un nombre' : 'Ingresa el monto de la cuota'); return; }
+  if (p.paidRemoved.length) { e.preventDefault(); toast('No puedes quitar cuotas ya pagadas'); return; }
+  const tc = $('ceTc').checked, cardId = tc ? $('ceCard').value || undefined : undefined;
+  const gid = (g.items.find(m => m.cuota) || {}).cuota || newId();
+  const removedIds = new Set(p.removed.map(m => m.id));
+  db.movements = db.movements.filter(m => !removedIds.has(m.id));
+  g.items.filter(m => !removedIds.has(m.id)).forEach(m => {
+    m.note = `${p.name} ${cuotaNum(m)}/${p.n}`;
+    if (g.future.includes(m)) Object.assign(m, { amount: p.amount, date: dateIn(m.date.slice(0, 7), p.day), tc, cardId });
+  });
+  p.added.forEach(({ i, date }, k) => db.movements.push({
+    id: newId(), created: Date.now() + k, type: 'egreso', cat: 'deuda', amount: p.amount,
+    date, note: `${p.name} ${i}/${p.n}`, tc, cardId, cuota: gid,
+  }));
+  save(); render(); toast('Cuotas actualizadas');
+};
+$('ceDelete').onclick = () => {
+  const g = qedit;
   if (!confirm(`¿Quitar las ${g.future.length} cuotas futuras de "${g.name}" (${clp.format(g.remaining)})?\nÚsalo si la prepagaste o anulaste la compra. Las ya pagadas se mantienen.`)) return;
   const ids = new Set(g.future.map(m => m.id));
   db.movements = db.movements.filter(m => !ids.has(m.id));
-  save(); render(); toast('Cuotas futuras quitadas');
+  save(); $('dlgCuotaEdit').close(); render(); toast('Cuotas futuras quitadas');
 };

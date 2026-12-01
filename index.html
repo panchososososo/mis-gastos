@@ -369,6 +369,30 @@
   <div class="row"><button type="button" class="btn" data-close>Cerrar</button></div>
 </dialog>
 
+<!-- Editar compra en cuotas -->
+<dialog id="dlgCuotaEdit">
+  <form method="dialog" id="formCuotaEdit">
+    <h3 id="ceTitle">Editar cuotas</h3>
+    <div class="hint" id="ceInfo" style="margin:-8px 0 4px"></div>
+    <label for="ceName">Nombre</label>
+    <input id="ceName" maxlength="50" required autocomplete="off">
+    <label for="ceAmount">Monto de cada cuota que falta (CLP)</label>
+    <input id="ceAmount" class="big money" inputmode="numeric" placeholder="$0" autocomplete="off">
+    <div class="two">
+      <div><label for="ceN">N° total de cuotas</label><input id="ceN" type="number" min="1" max="60" inputmode="numeric"></div>
+      <div><label for="ceDay">Día de cobro</label><input id="ceDay" type="number" min="1" max="31" inputmode="numeric"></div>
+    </div>
+    <label class="check" id="ceTcRow"><input type="checkbox" id="ceTc"> 💳 Con tarjeta de crédito</label>
+    <div id="ceCardBox" hidden><label for="ceCard">¿Con cuál tarjeta?</label><select id="ceCard"></select></div>
+    <div class="preview" id="cePreview"></div>
+    <div class="row">
+      <button type="button" class="btn danger" id="ceDelete">Quitar futuras</button>
+      <button type="button" class="btn" data-close>Cancelar</button>
+      <button type="submit" class="btn primary">Guardar</button>
+    </div>
+  </form>
+</dialog>
+
 <!-- Compra en cuotas -->
 <dialog id="dlgCuota">
   <form method="dialog" id="formCuota">
