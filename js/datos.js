@@ -167,12 +167,13 @@ function quickItems() {
 }
 
 const BUDGET_CATS = CATS_EGRESO.filter(c => !NO_GASTO.includes(c.id));
+const CUOTA_CATS = ['deuda', 'depa']; // categorías que pueden ser compras en cuotas
 
-// Agrupa las cuotas (Deuda con nota "Nombre n/N"): sirve para las creadas aquí y las importadas del Excel
+// Agrupa las cuotas (Deuda o Depa con nota "Nombre n/N"): sirve para las creadas aquí y las importadas del Excel
 function cuotaGroups() {
   const groups = {}, t = today();
   db.movements.forEach(m => {
-    if (m.type !== 'egreso' || m.cat !== 'deuda') return;
+    if (m.type !== 'egreso' || !CUOTA_CATS.includes(m.cat)) return;
     const mt = (m.note || '').match(/^(.*?)\s*(\d+)\s*\/\s*(\d+)\s*$/);
     if (!mt) return;
     const key = mt[1].trim().toLowerCase() + '|' + mt[3];
@@ -187,6 +188,7 @@ function cuotaGroups() {
     g.remaining = g.future.reduce((s, m) => s + m.amount, 0);
     g.last = g.items[g.items.length - 1].date;
     g.next = g.future[0];
+    g.cat = (g.future[0] || g.items[g.items.length - 1]).cat; // categoría de la compra (la de la próxima cuota)
     return g;
   }).filter(g => g.future.length).sort((a, b) => a.last.localeCompare(b.last));
 }

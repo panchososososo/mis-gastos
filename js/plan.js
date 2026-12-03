@@ -18,7 +18,7 @@ function renderPlan() {
   $('cuotaSummary').innerHTML = gs.length ? `<div class="summary-pill">
       <div><div class="lbl">Te queda por pagar</div><div class="val">${clp.format(gs.reduce((s, g) => s + g.remaining, 0))}</div></div>
       <div><div class="lbl">Cuotas de ${shortMonth(nextYm)}</div><div class="val">${clp.format(nextMonth)}</div></div></div>` : '';
-  $('cuotaList').innerHTML = gs.length ? gs.map(g => `<div class="list-item tap" data-qedit="${esc(g.key)}"><div class="emoji">💳</div>
+  $('cuotaList').innerHTML = gs.length ? gs.map(g => `<div class="list-item tap" data-qedit="${esc(g.key)}"><div class="emoji">${catOf(g.cat).e}</div>
       <div><div>${esc(g.name)}</div><div class="meta">${g.paid} de ${g.total} pagadas · termina ${shortMonth(g.last.slice(0, 7))}</div></div>
       <div style="text-align:right"><div class="amt">${clp.format(g.remaining)}</div>
       <div class="meta">${g.future.length} por pagar</div></div></div>`).join('')
@@ -141,6 +141,13 @@ $('rDelete').onclick = () => {
   save(); $('dlgRec').close(); render(); toast('Fijo eliminado');
 };
 
+// cuotas: selector Deuda / Depa (botones .seg)
+const setSeg = (id, v) => document.querySelectorAll(`#${id} button`).forEach(b => b.classList.toggle('sel', b.dataset.cat === v));
+const segVal = id => (document.querySelector(`#${id} button.sel`) || {}).dataset?.cat || 'deuda';
+['qCat', 'ceCat'].forEach(id => $(id).onclick = e => {
+  const b = e.target.closest('[data-cat]'); if (b) setSeg(id, b.dataset.cat);
+});
+
 // cuotas: formulario
 function cuotaPlan() {
   const name = $('qName').value.trim(), amount = parseAmount($('qAmount').value);
@@ -159,7 +166,7 @@ function updateCuotaPreview() {
 }
 $('addCuota').onclick = () => {
   $('qName').value = ''; $('qAmount').value = ''; $('qN').value = 6; $('qStart').value = 1;
-  $('qDate').value = today(); $('qTc').checked = true;
+  $('qDate').value = today(); $('qTc').checked = true; setSeg('qCat', 'deuda');
   $('qCard').innerHTML = cardOptions(lastCardId()); syncCardBox('q');
   updateCuotaPreview(); $('dlgCuota').showModal();
 };
@@ -168,8 +175,9 @@ $('formCuota').onsubmit = e => {
   const p = cuotaPlan();
   if (!p.name || !p.amount) { e.preventDefault(); toast(!p.name ? 'Ponle un nombre' : 'Ingresa el monto de la cuota'); return; }
   const gid = newId(), tc = $('qTc').checked, cardId = tc ? $('qCard').value || undefined : undefined;
+  const cat = segVal('qCat');
   p.list.forEach(({ i, date }, k) => db.movements.push({
-    id: newId(), created: Date.now() + k, type: 'egreso', cat: 'deuda', amount: p.amount,
+    id: newId(), created: Date.now() + k, type: 'egreso', cat, amount: p.amount,
     date, note: `${p.name} ${i}/${p.n}`, tc, cardId, cuota: gid,
   }));
   save(); render(); toast(`${p.list.length} cuotas guardadas`);
@@ -205,8 +213,12 @@ function updateCuotaEditPreview() {
 function openCuotaEdit(g) {
   qedit = g;
   const ref = g.future[0] || g.items[g.items.length - 1];
-  $('ceTitle').textContent = `💳 ${g.name}`;
-  $('ceInfo').textContent = `${g.paid} de ${g.total} pagadas · las ya pagadas no se modifican`;
+  $('ceTitle').textContent = `${catOf(g.cat).e} ${g.name}`;
+  setSeg('ceCat', g.cat);
+  $('ceItems').innerHTML = g.items.map(m => `<div class="ce-item${g.future.includes(m) ? '' : ' paid'}">
+    <span>${cuotaNum(m)}/${g.total}</span><span>${fmtDate(m.date)}</span><span>${clp.format(m.amount)}</span>
+    <span>${g.future.includes(m) ? '⏳ por pagar' : '✅ pagada'}</span></div>`).join('');
+  $('ceInfo').textContent = `${g.paid} de ${g.total} pagadas · en las pagadas solo cambia nombre y categoría`;
   $('ceName').value = g.name;
   $('ceAmount').value = clp.format(ref.amount);
   $('ceN').value = g.total; $('ceN').min = g.paid || 1;
@@ -225,16 +237,16 @@ $('formCuotaEdit').onsubmit = e => {
   const g = qedit, p = cuotaEditPlan();
   if (!p.name || !p.amount) { e.preventDefault(); toast(!p.name ? 'Ponle un nombre' : 'Ingresa el monto de la cuota'); return; }
   if (p.paidRemoved.length) { e.preventDefault(); toast('No puedes quitar cuotas ya pagadas'); return; }
-  const tc = $('ceTc').checked, cardId = tc ? $('ceCard').value || undefined : undefined;
+  const tc = $('ceTc').checked, cardId = tc ? $('ceCard').value || undefined : undefined, cat = segVal('ceCat');
   const gid = (g.items.find(m => m.cuota) || {}).cuota || newId();
   const removedIds = new Set(p.removed.map(m => m.id));
   db.movements = db.movements.filter(m => !removedIds.has(m.id));
   g.items.filter(m => !removedIds.has(m.id)).forEach(m => {
-    m.note = `${p.name} ${cuotaNum(m)}/${p.n}`;
+    m.note = `${p.name} ${cuotaNum(m)}/${p.n}`; m.cat = cat;
     if (g.future.includes(m)) Object.assign(m, { amount: p.amount, date: dateIn(m.date.slice(0, 7), p.day), tc, cardId });
   });
   p.added.forEach(({ i, date }, k) => db.movements.push({
-    id: newId(), created: Date.now() + k, type: 'egreso', cat: 'deuda', amount: p.amount,
+    id: newId(), created: Date.now() + k, type: 'egreso', cat, amount: p.amount,
     date, note: `${p.name} ${i}/${p.n}`, tc, cardId, cuota: gid,
   }));
   save(); render(); toast('Cuotas actualizadas');

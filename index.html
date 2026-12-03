@@ -374,6 +374,11 @@
   <form method="dialog" id="formCuotaEdit">
     <h3 id="ceTitle">Editar cuotas</h3>
     <div class="hint" id="ceInfo" style="margin:-8px 0 4px"></div>
+<label>Categoría</label>
+    <div class="seg" id="ceCat">
+      <button type="button" data-cat="deuda" class="sel">💳 Deuda</button>
+      <button type="button" data-cat="depa">🏢 Depa (inversión)</button>
+    </div>
     <label for="ceName">Nombre</label>
     <input id="ceName" maxlength="50" required autocomplete="off">
     <label for="ceAmount">Monto de cada cuota que falta (CLP)</label>
@@ -385,6 +390,7 @@
     <label class="check" id="ceTcRow"><input type="checkbox" id="ceTc"> 💳 Con tarjeta de crédito</label>
     <div id="ceCardBox" hidden><label for="ceCard">¿Con cuál tarjeta?</label><select id="ceCard"></select></div>
     <div class="preview" id="cePreview"></div>
+    <details class="ce-list"><summary>Ver cuotas</summary><div id="ceItems"></div></details>
     <div class="row">
       <button type="button" class="btn danger" id="ceDelete">Quitar futuras</button>
       <button type="button" class="btn" data-close>Cancelar</button>
@@ -397,6 +403,11 @@
 <dialog id="dlgCuota">
   <form method="dialog" id="formCuota">
     <h3>Compra en cuotas</h3>
+<label>Categoría</label>
+    <div class="seg" id="qCat">
+      <button type="button" data-cat="deuda" class="sel">💳 Deuda</button>
+      <button type="button" data-cat="depa">🏢 Depa (inversión)</button>
+    </div>
     <label for="qName">¿Qué compraste?</label>
     <input id="qName" maxlength="50" placeholder="Ej: Refri" required>
     <label for="qAmount">Monto de cada cuota (CLP)</label>
